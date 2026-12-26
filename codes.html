@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lion Striker — 5-Level Fighting Game</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --gold: #facc15;
+      --amber: #f59e0b;
+      --text: #f8fafc;
+      --muted: #cbd5e1;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      padding: 16px;
+      background: radial-gradient(circle at top, #1e293b, #020617);
+      color: var(--text);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    }
+
+    .topbar {
+      width: min(920px, 100%);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.5rem;
+      letter-spacing: 0.06em;
+      color: var(--gold);
+      text-transform: uppercase;
+    }
+
+    .badge {
+      background: var(--panel);
+      border: 1px solid #334155;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.9rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .game-wrap {
+      position: relative;
+      width: min(920px, 100%);
+      border: 4px solid var(--gold);
+      border-radius: 14px;
+      overflow: hidden;
+      background: #0f172a;
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55);
+    }
+
+    canvas {
+      width: 100%;
+      height: auto;
+      aspect-ratio: 920 / 440;
+      display: block;
+    }
+
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.92);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      padding: 24px;
+      text-align: center;
+    }
+
+    .overlay.hidden {
+      display: none;
+    }
+
+    .overlay h2 {
+      margin: 0;
+      font-size: 2.3rem;
+      letter-spacing: 0.06em;
+      color: var(--gold);
+    }
+
+    .overlay p {
+      margin: 0;
+      max-width: 520px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .cam-msg {
+      font-size: 0.85rem;
+      color: #38bdf8;
+    }
+
+    .menu-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px;
+      margin-top: 6px;
+    }
+
+    button {
+      border: 0;
+      border-radius: 999px;
+      padding: 11px 22px;
+      font-weight: 700;
+      font-size: 0.98rem;
+      cursor: pointer;
+      background: var(--amber);
+      color: #0f172a;
+      transition: transform 0.1s ease, background 0.15s ease;
+    }
+
+    button:hover {
+      background: var(--gold);
+      transform: translateY(-1px);
+    }
+
+    button.secondary {
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid #475569;
+    }
+
+    button.secondary:hover {
+      background: #334155;
+    }
+
+    .controls-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+      width: min(640px, 100%);
+      text-align: left;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 14px 16px;
+      font-size: 0.92rem;
+      line-height: 1.65;
+    }
+
+    .card h3 {
+      margin: 0 0 6px;
+      font-size: 1rem;
+      color: var(--gold);
+    }
+
+    .card strong {
+      color: #fef08a;
+    }
+
+    #camPreviewBox {
+      position: absolute;
+      right: 12px;
+      bottom: 12px;
+      width: 150px;
+      border: 2px solid var(--gold);
+      border-radius: 10px;
+      overflow: hidden;
+      background: #020617;
+      display: none;
+    }
+
+    #camPreviewBox.active {
+      display: block;
+    }
+
+    #webcam {
+      width: 100%;
+      height: auto;
+      display: block;
+      transform: scaleX(-1);
+    }
+
+    .cam-guide-line {
+      position: absolute;
+      top: 0;
+      bottom: 18px;
+      left: 50%;
+      width: 2px;
+      background: rgba(250, 204, 21, 0.85);
+      transform: translateX(-50%);
+      pointer-events: none;
+    }
+
+    #camStatus {
+      font-size: 0.7rem;
+      text-align: center;
+      padding: 3px 4px;
+      background: rgba(15, 23, 42, 0.9);
+      color: var(--gold);
+      font-weight: 700;
+    }
+
+    .footer-bar {
+      width: min(920px, 100%);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    .footer-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .footer-btn {
+      padding: 7px 14px;
+      font-size: 0.82rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <h1>Lion Striker</h1>
+    <div class="badge" id="levelBadge">Level 1 / 5</div>
+  </div>
+
+  <div class="game-wrap">
+    <canvas id="game" width="920" height="440"></canvas>
+
+    <div id="camPreviewBox">
+      <video id="webcam" autoplay playsinline muted></video>
+      <div class="cam-guide-line"></div>
+      <div id="camStatus">Hand Cam: Ready</div>
+    </div>
+
+    <div id="homeScreen" class="overlay">
+      <h2>LION STRIKER</h2>
+      <p>Play as the golden Lion-themed fighter and defeat 5 challengers from Easy to Hard. Each fighter starts with <strong>200 HP</strong>.</p>
+      <div class="menu-buttons">
+        <button id="startBtn" type="button">Start Game</button>
+        <button id="controlsBtn" class="secondary" type="button">View Controls</button>
+        <button id="handCamBtn" class="secondary" type="button">Open Hand Cam</button>
+      </div>
+      <p id="camMsg" class="cam-msg"></p>
+    </div>
+
+    <div id="controlsScreen" class="overlay hidden">
+      <h2>CONTROLS</h2>
+      <div class="controls-grid">
+        <div class="card">
+          <h3>Keyboard Controls</h3>
+          <div><strong>A / D</strong> — Move Backward / Forward</div>
+          <div><strong>S</strong> — Block (No Damage Taken or Dealt)</div>
+          <div><strong>L</strong> — Punch (Very Close Range Only, 1 per press)</div>
+          <div><strong>K</strong> — Kick (Mid Range, Not Very Close, 1 per press)</div>
+        </div>
+        <div class="card">
+          <h3>Hand Cam Gestures</h3>
+          <div><strong>1 Finger Left / Right of Line</strong> — Move Left / Right</div>
+          <div><strong>Open Palm</strong> — Block</div>
+          <div><strong>Closed Fist</strong> — Punch (1 per sign)</div>
+          <div><strong>2 Fingers Up</strong> — Kick (1 per sign)</div>
+        </div>
+      </div>
+      <div class="menu-buttons">
+        <button id="startFromControlsBtn" type="button">Start Game</button>
+        <button id="backHomeBtn" class="secondary" type="button">Back to Home</button>
+      </div>
+    </div>
+
+    <div id="resultScreen" class="overlay hidden">
+      <h2 id="resultTitle">VICTORY!</h2>
+      <p id="resultText">You defeated the challenger.</p>
+      <div class="menu-buttons">
+        <button id="nextBtn" type="button">Next Level</button>
+        <button id="retryBtn" class="secondary" type="button">Retry Level</button>
+        <button id="homeFromResultBtn" class="secondary" type="button">Home</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer-bar">
+    <span>A/D: Move · S: Block · L: Punch (Close) · K: Kick (Mid Range)</span>
+    <div class="footer-actions">
+      <button id="toggleCamFooterBtn" class="secondary footer-btn" type="button">Hand Cam: OFF</button>
+      <button id="homeFooterBtn" class="secondary footer-btn" type="button">Home</button>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById("game");
+    const ctx = canvas.getContext("2d");
+
+    const homeScreen = document.getElementById("homeScreen");
+    const controlsScreen = document.getElementById("controlsScreen");
+    const resultScreen = document.getElementById("resultScreen");
+    const levelBadge = document.getElementById("levelBadge");
+    const resultTitle = document.getElementById("resultTitle");
+    const resultText = document.getElementById("resultText");
+    const nextBtn = document.getElementById("nextBtn");
+    const retryBtn = document.getElementById("retryBtn");
+    const camMsg = document.getElementById("camMsg");
+    const camPreviewBox = document.getElementById("camPreviewBox");
+    const camStatus = document.getElementById("camStatus");
+    const webcamEl = document.getElementById("webcam");
+    const toggleCamFooterBtn = document.getElementById("toggleCamFooterBtn");
+
+    const FLOOR_Y = 385;
+    const MAX_HP = 200;
+
+    const LEVELS = [
+      { level: 1, name: "Blue Challenger", difficulty: "Easy", suit: "#2563eb", trim: "#93c5fd", skin: "#f1c27d", speed: 2.3, attackDelay: 70, counterChance: 0.10, dmgScale: 0.75 },
+      { level: 2, name: "Green Striker",   difficulty: "Normal", suit: "#16a34a", trim: "#86efac", skin: "#e0ac69", speed: 2.9, attackDelay: 55, counterChance: 0.18, dmgScale: 0.90 },
+      { level: 3, name: "Purple Viper",    difficulty: "Tricky", suit: "#9333ea", trim: "#d8b4fe", skin: "#c68642", speed: 3.4, attackDelay: 44, counterChance: 0.25, dmgScale: 1.00 },
+      { level: 4, name: "Crimson Knight",  difficulty: "Hard", suit: "#dc2626", trim: "#fca5a5", skin: "#8d5524", speed: 4.0, attackDelay: 35, counterChance: 0.34, dmgScale: 1.15 },
+      { level: 5, name: "Shadow Master",   difficulty: "Master", suit: "#18181b", trim: "#f43f5e", skin: "#f1c27d", speed: 4.5, attackDelay: 28, counterChance: 0.42, dmgScale: 1.30 }
+    ];
+
+    let currentLevelIndex = 0;
+    let mode = "home";
+    const keys = {};
+    let floatingTexts = [];
+    let punchLocked = false;
+    let kickLocked = false;
+
+    function createFighter(x, facing, isPlayer, levelCfg) {
+      return {
+        x,
+        y: FLOOR_Y,
+        w: 58,
+        h: 132,
+        facing,
+        isPlayer,
+        name: isPlayer ? "LION" : levelCfg.name.toUpperCase(),
+        suit: isPlayer ? "#d97706" : levelCfg.suit,
+        trim: isPlayer ? "#facc15" : levelCfg.trim,
+        skin: isPlayer ? "#e0ac69" : levelCfg.skin,
+        hp: MAX_HP,
+        maxHp: MAX_HP,
+        action: "idle",
+        actionTimer: 0,
+        hasHit: false,
+        cooldown: 0,
+        aiTimer: 40
+      };
+    }
+
+    let player, enemy;
+
+    function startLevel(index) {
+      currentLevelIndex = index;
+      const cfg = LEVELS[currentLevelIndex];
+      player = createFighter(220, 1, true, cfg);
+      enemy = createFighter(700, -1, false, cfg);
+      floatingTexts = [];
+      punchLocked = false;
+      kickLocked = false;
+      mode = "fighting";
+      levelBadge.textContent = `Level ${cfg.level} / 5 — ${cfg.difficulty}`;
+      homeScreen.classList.add("hidden");
+      controlsScreen.classList.add("hidden");
+      resultScreen.classList.add("hidden");
+    }
+
+    function addPopup(x, y, text, color) {
+      floatingTexts.push({ x, y, text, color, life: 45 });
+    }
+
+    function triggerAttack(fighter, kind) {
+      if (fighter.actionTimer > 0 || fighter.cooldown > 0) return;
+      fighter.action = kind;
+      fighter.actionTimer = kind === "punch" ? 16 : 22;
+      fighter.cooldown = kind === "punch" ? 12 : 18;
+      fighter.hasHit = false;
+    }
+
+    function checkHit(attacker, defender) {
+      if (attacker.hasHit) return;
+      if (attacker.action !== "punch" && attacker.action !== "kick") return;
+
+      const dist = Math.abs(attacker.x - defender.x);
+      let hitValid = false;
+      let baseDmg = 0;
+
+      if (attacker.action === "punch") {
+        if (dist <= 92) {
+          hitValid = true;
+          baseDmg = 18;
+        }
+      } else if (attacker.action === "kick") {
+        if (dist >= 95 && dist <= 158) {
+          hitValid = true;
+          baseDmg = 24;
+        } else if (dist < 95 && attacker.actionTimer === 16) {
+          addPopup(attacker.x, attacker.y - 145, "TOO CLOSE!", "#94a3b8");
+          attacker.hasHit = true;
+        }
+      }
+
+      if (!hitValid) return;
+
+      attacker.hasHit = true;
+      const dmgScale = attacker.isPlayer ? 1 : LEVELS[currentLevelIndex].dmgScale;
+
+      if (defender.action === "counter") {
+        addPopup(defender.x, defender.y - 150, "BLOCKED!", "#38bdf8");
+      } else {
+        const finalDmg = Math.round(baseDmg * dmgScale);
+        defender.hp = Math.max(0, defender.hp - finalDmg);
+        defender.action = "hit";
+        defender.actionTimer = 12;
+        addPopup(defender.x, defender.y - 145, `-${finalDmg}`, "#ef4444");
+      }
+    }
+
+    function updatePlayer() {
+      const movingBack = keys["KeyA"] || handState.left;
+      const movingFwd = keys["KeyD"] || handState.right;
+      const guarding = keys["KeyS"] || handState.palm;
+
+      if (player.actionTimer > 0) {
+        player.actionTimer -= 1;
+        if (player.actionTimer === 0) player.action = "idle";
+      } else if (guarding) {
+        player.action = "counter";
+      } else {
+        player.action = "idle";
+        if (movingBack) player.x -= 4.2;
+        if (movingFwd) player.x += 4.2;
+      }
+
+      if (player.cooldown > 0) player.cooldown -= 1;
+
+      const wantsPunch = Boolean(keys["KeyL"] || handState.fist);
+      if (wantsPunch && !punchLocked) {
+        triggerAttack(player, "punch");
+        punchLocked = true;
+      } else if (!wantsPunch) {
+        punchLocked = false;
+      }
+
+      const wantsKick = Boolean(keys["KeyK"] || handState.peace);
+      if (wantsKick && !kickLocked) {
+        triggerAttack(player, "kick");
+        kickLocked = true;
+      } else if (!wantsKick) {
+        kickLocked = false;
+      }
+
+      player.x = Math.max(60, Math.min(canvas.width - 60, player.x));
+      player.facing = player.x <= enemy.x ? 1 : -1;
+    }
+
+    function updateEnemyAI() {
+      const cfg = LEVELS[currentLevelIndex];
+      const dist = Math.abs(enemy.x - player.x);
+
+      if (enemy.actionTimer > 0) {
+        enemy.actionTimer -= 1;
+        if (enemy.actionTimer === 0) enemy.action = "idle";
+      } else {
+        enemy.action = "idle";
+        enemy.aiTimer -= 1;
+
+        if ((player.action === "punch" || player.action === "kick") && dist < 165 && Math.random() < cfg.counterChance * 0.12) {
+          enemy.action = "counter";
+          enemy.actionTimer = 22;
+        } else if (dist > 145) {
+          enemy.x += enemy.x > player.x ? -cfg.speed : cfg.speed;
+        } else if (enemy.aiTimer <= 0) {
+          enemy.aiTimer = cfg.attackDelay + Math.floor(Math.random() * 25);
+          if (dist <= 90) {
+            triggerAttack(enemy, "punch");
+          } else if (dist <= 155) {
+            triggerAttack(enemy, "kick");
+          }
+        }
+      }
+
+      if (enemy.cooldown > 0) enemy.cooldown -= 1;
+      enemy.x = Math.max(60, Math.min(canvas.width - 60, enemy.x));
+      enemy.facing = enemy.x <= player.x ? 1 : -1;
+    }
+
+    function update() {
+      if (mode !== "fighting") return;
+
+      updatePlayer();
+      updateEnemyAI();
+
+      const minGap = 48;
+      if (Math.abs(player.x - enemy.x) < minGap) {
+        const push = (minGap - Math.abs(player.x - enemy.x)) / 2;
+        if (player.x <= enemy.x) {
+          player.x -= push;
+          enemy.x += push;
+        } else {
+          player.x += push;
+          enemy.x -= push;
+        }
+      }
+
+      checkHit(player, enemy);
+      checkHit(enemy, player);
+
+      for (const ft of floatingTexts) {
+        ft.y -= 1.2;
+        ft.life -= 1;
+      }
+      floatingTexts = floatingTexts.filter(ft => ft.life > 0);
+
+      if (enemy.hp <= 0 || player.hp <= 0) {
+        mode = "result";
+        resultScreen.classList.remove("hidden");
+        if (enemy.hp <= 0) {
+          if (currentLevelIndex < LEVELS.length - 1) {
+            resultTitle.textContent = "VICTORY!";
+            resultText.textContent = `You defeated ${LEVELS[currentLevelIndex].name}! Ready for Level ${currentLevelIndex + 2}?`;
+            nextBtn.style.display = "inline-block";
+          } else {
+            resultTitle.textContent = "CHAMPION!";
+            resultText.textContent = "You beat all 5 levels as Lion Striker!";
+            nextBtn.style.display = "none";
+          }
+        } else {
+          resultTitle.textContent = "DEFEAT";
+          resultText.textContent = `${LEVELS[currentLevelIndex].name} won this round. Try again!`;
+          nextBtn.style.display = "none";
+        }
+      }
+    }
+
+    function drawFighter(f) {
+      ctx.save();
+      ctx.translate(f.x, f.y);
+      ctx.scale(f.facing, 1);
+
+      ctx.fillStyle = "rgba(0,0,0,0.35)";
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 32, 9, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#1e293b";
+      ctx.fillRect(-16, -48, 12, 48);
+      if (f.action === "kick") {
+        ctx.fillStyle = f.suit;
+        ctx.fillRect(2, -46, 56, 14);
+        ctx.fillStyle = f.trim;
+        ctx.fillRect(46, -48, 14, 18);
+      } else {
+        ctx.fillRect(4, -48, 12, 48);
+      }
+
+      ctx.fillStyle = f.action === "hit" ? "#f8fafc" : f.suit;
+      ctx.fillRect(-20, -104, 40, 58);
+      ctx.fillStyle = f.trim;
+      ctx.fillRect(-20, -58, 40, 8);
+      ctx.fillRect(-10, -100, 20, 12);
+
+      if (f.isPlayer) {
+        ctx.fillStyle = "#92400e";
+        ctx.beginPath();
+        ctx.arc(0, -120, 24, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#f59e0b";
+        ctx.beginPath();
+        ctx.arc(-14, -138, 7, 0, Math.PI * 2);
+        ctx.arc(14, -138, 7, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.fillStyle = f.skin;
+      ctx.beginPath();
+      ctx.arc(0, -120, 16, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#0f172a";
+      ctx.fillRect(5, -124, 5, 4);
+
+      if (f.action === "punch") {
+        ctx.fillStyle = f.suit;
+        ctx.fillRect(6, -94, 44, 13);
+        ctx.fillStyle = f.trim;
+        ctx.beginPath();
+        ctx.arc(52, -88, 10, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (f.action === "counter") {
+        ctx.strokeStyle = "#38bdf8";
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(12, -80, 44, -Math.PI * 0.45, Math.PI * 0.45);
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = f.suit;
+        ctx.fillRect(6, -92, 22, 12);
+      }
+
+      ctx.restore();
+    }
+
+    function drawHUD() {
+      ctx.fillStyle = "#1e293b";
+      ctx.fillRect(30, 24, 340, 26);
+      ctx.fillStyle = "#facc15";
+      ctx.fillRect(30, 24, 340 * (player.hp / player.maxHp), 26);
+      ctx.strokeStyle = "#f8fafc";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(30, 24, 340, 26);
+
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "bold 15px system-ui, sans-serif";
+      ctx.textAlign = "left";
+      ctx.fillText(`LION — ${player.hp} HP`, 34, 68);
+
+      ctx.fillStyle = "#1e293b";
+      ctx.fillRect(canvas.width - 370, 24, 340, 26);
+      const eW = 340 * (enemy.hp / enemy.maxHp);
+      ctx.fillStyle = "#ef4444";
+      ctx.fillRect(canvas.width - 30 - eW, 24, eW, 26);
+      ctx.strokeStyle = "#f8fafc";
+      ctx.strokeRect(canvas.width - 370, 24, 340, 26);
+
+      ctx.textAlign = "right";
+      ctx.fillText(`${enemy.name} — ${enemy.hp} HP`, canvas.width - 34, 68);
+    }
+
+    function draw() {
+      const bg = ctx.createLinearGradient(0, 0, 0, FLOOR_Y);
+      bg.addColorStop(0, "#1e1b4b");
+      bg.addColorStop(1, "#334155");
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, canvas.width, FLOOR_Y);
+
+      ctx.fillStyle = "#0f172a";
+      ctx.fillRect(0, FLOOR_Y, canvas.width, canvas.height - FLOOR_Y);
+      ctx.strokeStyle = "#facc15";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(0, FLOOR_Y);
+      ctx.lineTo(canvas.width, FLOOR_Y);
+      ctx.stroke();
+
+      if (player && enemy) {
+        drawFighter(player);
+        drawFighter(enemy);
+        drawHUD();
+      }
+
+      ctx.textAlign = "center";
+      ctx.font = "bold 20px system-ui, sans-serif";
+      for (const ft of floatingTexts) {
+        ctx.fillStyle = ft.color;
+        ctx.fillText(ft.text, ft.x, ft.y);
+      }
+    }
+
+    function loop() {
+      update();
+      draw();
+      requestAnimationFrame(loop);
+    }
+
+    let camActive = false;
+    let camStream = null;
+    const handState = { left: false, right: false, palm: false, fist: false, peace: false };
+
+    function resetHandState() {
+      handState.left = false;
+      handState.right = false;
+      handState.palm = false;
+      handState.fist = false;
+      handState.peace = false;
+    }
+
+    async function toggleHandCam() {
+      if (camActive) {
+        camActive = false;
+        if (camStream) camStream.getTracks().forEach(t => t.stop());
+        camPreviewBox.classList.remove("active");
+        toggleCamFooterBtn.textContent = "Hand Cam: OFF";
+        camMsg.textContent = "Hand Cam turned off.";
+        resetHandState();
+        return;
+      }
+
+      try {
+        camMsg.textContent = "Starting camera...";
+        camStream = await navigator.mediaDevices.getUserMedia({ video: { width: 320, height: 240 } });
+        webcamEl.srcObject = camStream;
+        camPreviewBox.classList.add("active");
+        camActive = true;
+        toggleCamFooterBtn.textContent = "Hand Cam: ON";
+        camMsg.textContent = "Hand Cam active! Move hand to control or use keyboard.";
+        camStatus.textContent = "Hand Cam: ON";
+
+        if (!window.Hands) {
+          const script = document.createElement("script");
+          script.src = "https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js";
+          script.onload = () => initMediaPipe();
+          document.head.appendChild(script);
+        } else {
+          initMediaPipe();
+        }
+      } catch (err) {
+        camMsg.textContent = "Could not access camera. Check browser permissions (keyboard controls still work!).";
+      }
+    }
+
+    function initMediaPipe() {
+      const hands = new window.Hands({
+        locateFile: file => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`
+      });
+      hands.setOptions({
+        maxNumHands: 1,
+        modelComplexity: 0,
+        minDetectionConfidence: 0.6,
+        minTrackingConfidence: 0.5
+      });
+      hands.onResults(results => {
+        resetHandState();
+        if (!results.multiHandLandmarks || results.multiHandLandmarks.length === 0) {
+          camStatus.textContent = "No hand seen";
+          return;
+        }
+
+        const lm = results.multiHandLandmarks[0];
+        const indexX = lm[8].x;
+
+        const indexUp = lm[8].y < lm[6].y;
+        const middleUp = lm[12].y < lm[10].y;
+        const ringUp = lm[16].y < lm[14].y;
+        const pinkyUp = lm[20].y < lm[18].y;
+
+        if (indexUp && !middleUp && !ringUp && !pinkyUp) {
+          if (indexX > 0.5) {
+            handState.left = true;
+            camStatus.textContent = "MOVE LEFT (1 Finger)";
+          } else {
+            handState.right = true;
+            camStatus.textContent = "MOVE RIGHT (1 Finger)";
+          }
+        } else if (!indexUp && !middleUp && !ringUp && !pinkyUp) {
+          handState.fist = true;
+          camStatus.textContent = "PUNCH (Fist)";
+        } else if (indexUp && middleUp && !ringUp && !pinkyUp) {
+          handState.peace = true;
+          camStatus.textContent = "KICK (2 Fingers)";
+        } else if (indexUp && middleUp && ringUp && pinkyUp) {
+          handState.palm = true;
+          camStatus.textContent = "BLOCK (Palm)";
+        } else {
+          camStatus.textContent = "READY";
+        }
+      });
+
+      async function sendFrame() {
+        if (!camActive) return;
+        if (webcamEl.readyState >= 2) {
+          await hands.send({ image: webcamEl });
+        }
+        requestAnimationFrame(sendFrame);
+      }
+      sendFrame();
+    }
+
+    window.addEventListener("keydown", e => {
+      keys[e.code] = true;
+    });
+    window.addEventListener("keyup", e => {
+      keys[e.code] = false;
+    });
+
+    document.getElementById("startBtn").addEventListener("click", () => startLevel(0));
+    document.getElementById("startFromControlsBtn").addEventListener("click", () => startLevel(0));
+    document.getElementById("controlsBtn").addEventListener("click", () => {
+      homeScreen.classList.add("hidden");
+      controlsScreen.classList.remove("hidden");
+    });
+    document.getElementById("backHomeBtn").addEventListener("click", () => {
+      controlsScreen.classList.add("hidden");
+      homeScreen.classList.remove("hidden");
+    });
+    document.getElementById("homeFromResultBtn").addEventListener("click", () => {
+      mode = "home";
+      resultScreen.classList.add("hidden");
+      homeScreen.classList.remove("hidden");
+    });
+    document.getElementById("homeFooterBtn").addEventListener("click", () => {
+      mode = "home";
+      resultScreen.classList.add("hidden");
+      controlsScreen.classList.add("hidden");
+      homeScreen.classList.remove("hidden");
+    });
+
+    nextBtn.addEventListener("click", () => startLevel(currentLevelIndex + 1));
+    retryBtn.addEventListener("click", () => startLevel(currentLevelIndex));
+    document.getElementById("handCamBtn").addEventListener("click", toggleHandCam);
+    toggleCamFooterBtn.addEventListener("click", toggleHandCam);
+
+    loop();
+  </script>
+</body>
+</html>
